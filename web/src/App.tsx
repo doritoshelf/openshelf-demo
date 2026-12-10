@@ -4,7 +4,7 @@ import Cabinet, { shortLabel, type Motion, type ViewProps } from "./Cabinet";
 
 const Cabinet3D = lazy(() => import("./Cabinet3D"));
 import { kindOf } from "./labware";
-import { ActivityPanel, Header, InventoryPanel, PromptCard, QueueCard, SafetyCard, StorePanel, type StoreRequest } from "./Panels";
+import { ActivityPanel, Header, InventoryPanel, PromptCard, WelcomeCard, QueueCard, SafetyCard, StorePanel, type StoreRequest } from "./Panels";
 import { locKey, locLabel, type Cell, type Command, type Dims, type Grid, type Item, type Loc, type Mode } from "./types";
 
 export type JobItem = { barcode: string; name: string; dims: Dims | null; weight: number | null };
@@ -48,6 +48,7 @@ export default function App() {
   const [mode, setModeState] = useState<Mode>(() => (api.STATIC ? "mock" : (store.get("os.mode") as Mode) || "mock"));
   const [device, setDevice] = useState("");
   const [simOnly, setSimOnly] = useState(false);
+  const [welcomeClosed, setWelcomeClosed] = useState(() => store.get("os.welcomeClosed") === "1");
   const [conn, setConn] = useState<Conn>({ state: "connecting" });
   const [features, setFeatures] = useState<api.Features | null>(null);
   const [grid, setGrid] = useState<Grid | null>(null);
@@ -582,6 +583,14 @@ export default function App() {
         </section>
 
         <aside className="side">
+          {simOnly && !welcomeClosed && (
+            <WelcomeCard
+              onClose={() => {
+                store.set("os.welcomeClosed", "1");
+                setWelcomeClosed(true);
+              }}
+            />
+          )}
           {ackCmd && <SafetyCard canAck={!!features?.acknowledge} onAck={() => api.acknowledge(mode).then(() => addLog("info", "Acknowledged: the robot carries on.")).catch((e) => addLog("err", `Acknowledge failed: ${e.message}`))} />}
           {prompt && <PromptCard prompt={prompt} onCancel={cancelQueue} />}
           <QueueCard

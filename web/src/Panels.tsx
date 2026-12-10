@@ -107,6 +107,23 @@ export function Header(p: {
 // ================================================================================================
 // Prompt / safety / queue
 // ================================================================================================
+// Shown on the public simulator link only. BOOK_DEMO_URL is where "Book a live demo" goes.
+const BOOK_DEMO_URL = "https://opshelf.com/demo";
+export function WelcomeCard({ onClose }: { onClose: () => void }) {
+  return (
+    <section className="card welcome">
+      <button className="icon welcome-x" onClick={onClose} aria-label="Close">✕</button>
+      <div className="welcome-kicker">Try Oscar in your browser</div>
+      <div className="welcome-title">This is a simulated Oscar.</div>
+      <p className="welcome-text">
+        It runs the same interface as the real cabinet. Store something from the <b>Store</b> tab, or tick items in{" "}
+        <b>Inventory</b> and press <b>Retrieve</b>. Nothing here moves a real robot.
+      </p>
+      <a className="btn primary" href={BOOK_DEMO_URL} target="_blank" rel="noreferrer">Book a live demo</a>
+    </section>
+  );
+}
+
 export function PromptCard({ prompt, onCancel }: { prompt: Prompt; onCancel: () => void }) {
   return (
     <div className="card prompt">
