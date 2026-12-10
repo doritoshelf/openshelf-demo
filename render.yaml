@@ -1,0 +1,12 @@
+# Render blueprint: a public link to the simulator (no live device).
+# Render -> New -> Blueprint -> pick this repo. Or make a Web Service by hand with the same commands.
+services:
+  - type: web
+    name: openshelf-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python3 server.py --sim-only --host 0.0.0.0
+    envVars:
+      - key: OPENSHELF_SIM_ONLY
+        value: "1"

@@ -1,0 +1,6 @@
+# web/dist is committed on purpose: the host serves it as built, so it needs no Node.
+web/node_modules/
+# synced machine layouts and inventories stay on this computer
+snapshots/
+.DS_Store
+__pycache__/

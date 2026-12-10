@@ -1,0 +1,1 @@
+# server.py uses the Python standard library only; nothing to install.
