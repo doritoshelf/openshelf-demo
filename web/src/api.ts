@@ -1,5 +1,10 @@
+/// <reference types="vite/client" />
 // Talks to the OpenShelf API, either the simulated one (/mock) or a real cabinet through server.py's proxy (/device).
 // The real API's answers vary a little between firmware versions, so every answer goes through a normaliser here.
+//
+// The static build (npm run build:static, for a public web page) has no server: the simulator runs in the browser
+// (sim.ts) and there is no live device.
+export const STATIC = import.meta.env.VITE_STATIC === "1";
 import type { Cell, Command, Dims, Grid, Item, Loc, Mode, Shelf, Side } from "./types";
 
 export class ApiError extends Error {
@@ -23,6 +28,16 @@ function errText(body: any, status: number): { code: string; message: string } {
 }
 
 export async function req<T = any>(mode: Mode, method: string, path: string, body?: unknown, timeoutMs = 10000): Promise<T> {
+  if (STATIC) {
+    if (mode !== "mock") throw new ApiError(0, "static", "this page runs the simulator only");
+    const { simRequest } = await import("./sim");
+    const r = await simRequest(method, path, body);
+    if (r.status >= 400) {
+      const { code, message } = errText(r.json, r.status);
+      throw new ApiError(r.status, code, message);
+    }
+    return r.json as T;
+  }
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(), timeoutMs);
   let r: Response;
@@ -258,10 +273,12 @@ export const getSimStatus = () => req("mock", "GET", "/api/robot/status");
 
 /** The demo server's settings: the device address, and whether it runs the simulator only (a public link). */
 export async function getServerConfig(): Promise<{ device: string; simOnly: boolean }> {
+  if (STATIC) return { device: "", simOnly: true };
   const j = await (await fetch("/demo/config")).json();
   return { device: j.device ?? "", simOnly: !!j.simOnly };
 }
 export async function setDeviceConfig(device: string): Promise<string> {
+  if (STATIC) return "";
   const r = await fetch("/demo/config", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ device }) });
   return (await r.json()).device ?? "";
 }
@@ -269,11 +286,13 @@ export async function setDeviceConfig(device: string): Promise<string> {
 // demo server: save the connected machine's layout + inventory to snapshots/ (the simulator then mirrors it)
 export type SyncResult = { saved: string; latest: string; taken_at: string; summary: { shelves: number; cells: number; items: number; stored: number; empty_shelves: string[] } };
 export async function syncDevice(): Promise<SyncResult> {
+  if (STATIC) throw new ApiError(0, "static", "this page runs the simulator only");
   const r = await fetch("/demo/sync", { method: "POST" });
   const j = await r.json();
   if (!r.ok) throw new ApiError(r.status, j?.detail?.code ?? "sync", j?.detail?.message ?? `HTTP ${r.status}`);
   return j;
 }
 export async function getSnapshotInfo(): Promise<{ exists: boolean; taken_at?: string }> {
+  if (STATIC) return { exists: false };
   return (await fetch("/demo/snapshot")).json();
 }

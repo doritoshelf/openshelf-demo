@@ -4,3 +4,4 @@ web/node_modules/
 snapshots/
 .DS_Store
 __pycache__/
+web/dist-static/

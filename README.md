@@ -53,15 +53,19 @@ Known real-cabinet quirks (from testing on 25 Nov 2026):
 - **A retrieve is refused while the input box scale reads occupied.** Empty the box first. Don't tare it unless the box is confirmed empty.
 - **A retrieve can report success with no weight** (the box stayed in its cell). The log warns you when that happens.
 
-### Public link (simulator only)
+### Public web version (website / Webflow)
 
-`--sim-only` (or `OPENSHELF_SIM_ONLY=1`) runs just the simulator: the Live device switch is hidden, and the server refuses `/device/...`, Sync and setting a device address, so it can't be used to reach a cabinet or anything else. `render.yaml` hosts it that way on Render:
+`./build-static.sh` builds a version that needs no server: the simulator runs in each visitor's browser (`web/src/sim.ts`, a port of the mock in `server.py`), so everyone gets their own cabinet and there is no Live device. It writes plain files to `docs/`, which GitHub Pages can publish as they are:
 
-1. Rebuild the UI (`./build.sh`). The host serves `web/dist` as committed and doesn't run Node.
-2. Push this folder to a GitHub repo.
-3. Render: **New → Blueprint**, pick the repo, deploy. The URL is `https://<name>.onrender.com`.
+1. `./build-static.sh` (only after changing the UI; `docs/` is already built).
+2. Push this folder to a GitHub repo. In the repo: **Settings → Pages → Deploy from a branch**, branch `main`, folder `/docs`. The page appears at `https://<user>.github.io/<repo>/`.
+3. On the website, embed that address in an iframe (Webflow: a **Code Embed** element on a full-height section).
 
-Everyone on the link shares one simulated cabinet. On the free plan the server sleeps after 15 minutes idle; the next visit wakes it (a slow first load) and the cabinet starts fresh.
+If you change the simulator in `server.py`, make the same change in `web/src/sim.ts`.
+
+### Public link with the Python server (alternative)
+
+`--sim-only` (or `OPENSHELF_SIM_ONLY=1`) runs just the simulator on the server: the Live device switch is hidden and the server refuses `/device/...`, Sync and setting a device address. `render.yaml` hosts it that way on Render (**New → Blueprint**); `web/dist` must be built and committed first. Everyone on the link shares one simulated cabinet, and the free plan sleeps after 15 minutes idle.
 
 ## Developing
 
@@ -75,6 +79,7 @@ python3 server.py            # API + mock on :8090
 Files:
 - `server.py`: static files, the mock cabinet (`/mock/api/...`, plus `/mock/sim/...` for the person at the input box) and the device proxy (`/device/...`).
 - `web/src/api.ts`: API calls, with normalisers that accept the slightly different shapes different firmware returns.
+- `web/src/sim.ts`: the simulator in the browser, for the public web version (`./build-static.sh` → `docs/`).
 - `web/src/App.tsx`: state, polling and the job queue.
 - `web/src/geometry.ts`: the cabinet's layout in mm, from the grid (shared by both views).
 - `web/src/Cabinet.tsx`: the 2D view. `web/src/Cabinet3D.tsx`: the 3D view (three.js, loaded on first use).

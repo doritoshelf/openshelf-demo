@@ -26,9 +26,26 @@ const SCALE_OCCUPIED_G = 10;
 const TERMINAL = new Set(["succeeded", "failed", "cancelled", "error", "rejected", "aborted"]);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let jobSeq = 0;
+// localStorage can throw (e.g. in an iframe on another site with strict privacy settings): settings just aren't kept
+const store = {
+  get: (k: string) => {
+    try {
+      return localStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => {
+    try {
+      localStorage.setItem(k, v);
+    } catch {
+      /* not kept */
+    }
+  },
+};
 
 export default function App() {
-  const [mode, setModeState] = useState<Mode>(() => (localStorage.getItem("os.mode") as Mode) || "mock");
+  const [mode, setModeState] = useState<Mode>(() => (api.STATIC ? "mock" : (store.get("os.mode") as Mode) || "mock"));
   const [device, setDevice] = useState("");
   const [simOnly, setSimOnly] = useState(false);
   const [conn, setConn] = useState<Conn>({ state: "connecting" });
@@ -52,9 +69,9 @@ export default function App() {
   const [simLayout, setSimLayout] = useState("");
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
-  const [dim3, setDim3State] = useState(() => localStorage.getItem("os.view") === "3d");
+  const [dim3, setDim3State] = useState(() => store.get("os.view") === "3d");
   const setDim3 = (v: boolean) => {
-    localStorage.setItem("os.view", v ? "3d" : "2d");
+    store.set("os.view", v ? "3d" : "2d");
     setDim3State(v);
   };
   const [speed, setSpeed] = useState(1);
@@ -164,7 +181,7 @@ export default function App() {
       addLog("warn", "Finish or cancel the queue before switching.");
       return;
     }
-    localStorage.setItem("os.mode", m);
+    store.set("os.mode", m);
     setModeState(m);
     setJobs([]);
     setPaused(null);
